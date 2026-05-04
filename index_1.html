@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cape Flattery Wave Energy — Panthalassa Site Assessment</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0e14;
+      --bg2: #111720;
+      --bg3: #161d2a;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.12);
+      --text: #e8edf5;
+      --text2: #7a8a9e;
+      --text3: #4a5568;
+      --teal: #1D9E75;
+      --teal-dim: rgba(29,158,117,0.12);
+      --blue: #378ADD;
+      --blue-dim: rgba(55,138,221,0.12);
+      --purple: #7F77DD;
+      --purple-dim: rgba(127,119,221,0.12);
+      --red: rgba(220,80,80,0.7);
+      --amber: #BA7517;
+      --amber-bg: rgba(186,117,23,0.12);
+      --amber-text: #EF9F27;
+      --info-bg: rgba(55,138,221,0.12);
+      --info-text: #378ADD;
+      --info-border: rgba(55,138,221,0.3);
+    }
+
+    body {
+      font-family: 'Syne', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; }
+
+    /* Header */
+    .header { margin-bottom: 2rem; padding-bottom: 1.25rem; border-bottom: 0.5px solid var(--border); }
+    .header-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.75rem; }
+    .header-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text3); margin-bottom: 6px; }
+    .header-title { font-size: 24px; font-weight: 700; color: var(--text); line-height: 1.2; }
+    .header-title span { color: var(--teal); }
+    .status-pill { display: flex; align-items: center; gap: 6px; font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text2); background: var(--bg2); border: 0.5px solid var(--border); border-radius: 20px; padding: 5px 12px; white-space: nowrap; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .header-meta { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text3); }
+
+    /* Loading */
+    .loading-state { text-align: center; padding: 4rem 2rem; }
+    .loading-spinner { width: 32px; height: 32px; border: 2px solid var(--border); border-top-color: var(--teal); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--text2); }
+    .error-state { text-align: center; padding: 3rem; background: var(--bg2); border-radius: 12px; border: 0.5px solid var(--border); }
+    .error-text { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--amber-text); margin-bottom: 0.5rem; }
+
+    /* Metric cards */
+    .metric-row { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 2rem; }
+    .metric-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .metric-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+    .metric-value { font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700; color: var(--text); line-height: 1; }
+    .metric-unit { font-size: 12px; font-weight: 400; color: var(--text2); margin-left: 2px; }
+    .metric-sub { font-size: 10px; color: var(--text3); margin-top: 5px; font-family: 'Space Mono', monospace; }
+
+    /* Charts */
+    .chart-section { margin-bottom: 1.5rem; }
+    .chart-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .chart-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .chart-label-text { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text2); }
+    .storm-badge { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 3px; background: var(--amber-bg); color: var(--amber-text); border: 0.5px solid rgba(186,117,23,0.3); }
+    .chart-box { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 10px; padding: 1rem; }
+    .chart-wrap { position: relative; width: 100%; }
+
+    /* Divider */
+    hr { border: none; border-top: 0.5px solid var(--border); margin: 2rem 0; }
+
+    /* Estimator */
+    .est-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
+    .est-title { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text2); }
+    .geometry-pill { font-family: 'Space Mono', monospace; font-size: 10px; padding: 4px 10px; border-radius: 4px; background: var(--info-bg); color: var(--info-text); border: 0.5px solid var(--info-border); }
+
+    .assumptions-row { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin-bottom: 1.25rem; }
+    .assumption-chip { background: var(--bg3); border: 0.5px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .chip-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 4px; }
+    .chip-val { font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; color: var(--text); }
+
+    .gpu-toggle { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+    .gpu-btn { font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700; padding: 7px 18px; border-radius: 6px; border: 0.5px solid var(--border2); background: transparent; color: var(--text2); cursor: pointer; transition: all 0.15s; }
+    .gpu-btn:hover { background: var(--bg3); color: var(--text); }
+    .gpu-btn.active { background: var(--info-bg); color: var(--info-text); border-color: var(--info-border); }
+
+    .sliders-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+    .slider-group label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 8px; }
+    .slider-group label span { font-family: 'Space Mono', monospace; font-weight: 700; color: var(--text); }
+    input[type=range] { width: 100%; -webkit-appearance: none; appearance: none; height: 3px; background: var(--border2); border-radius: 2px; outline: none; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--teal); cursor: pointer; border: 2px solid var(--bg); }
+    input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--teal); cursor: pointer; border: 2px solid var(--bg); }
+
+    .output-row { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 1.25rem; }
+    .output-stat { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 10px; padding: 14px 10px; text-align: center; }
+    .output-val { font-family: 'Space Mono', monospace; font-size: 20px; font-weight: 700; color: var(--teal); }
+    .output-lbl { font-size: 10px; color: var(--text3); margin-top: 5px; text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.5; }
+
+    .physics-chain { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text3); background: var(--bg3); border: 0.5px solid var(--border); border-radius: 8px; padding: 12px 14px; line-height: 1.9; }
+    .physics-chain .hl { color: var(--teal); }
+
+    /* Disclaimer */
+    .disclaimer { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--text3); line-height: 1.8; margin-top: 2rem; padding-top: 1.25rem; border-top: 0.5px solid var(--border); }
+    .disclaimer a { color: var(--text2); text-decoration: underline; }
+
+    /* Footer */
+    .footer { margin-top: 2rem; padding-top: 1rem; border-top: 0.5px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .footer-text { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--text3); }
+    .footer-updated { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--text3); }
+
+    @media (max-width: 600px) {
+      .metric-row { grid-template-columns: repeat(2, 1fr); }
+      .assumptions-row { grid-template-columns: repeat(2, 1fr); }
+      .output-row { grid-template-columns: repeat(2, 1fr); }
+      .sliders-row { grid-template-columns: 1fr; }
+      .header-title { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <p class="header-eyebrow">Wave Energy Resource Assessment · Panthalassa Site</p>
+        <h1 class="header-title">NOAA Buoy 46087 — <span>Cape Flattery, WA</span></h1>
+      </div>
+      <div class="status-pill">
+        <span class="live-dot"></span>
+        <span id="statusText">Loading live data...</span>
+      </div>
+    </div>
+    <p class="header-meta" id="headerMeta">Fetching 45-day record from NOAA NDBC · Station 46087 · 48.49°N 124.74°W</p>
+  </div>
+
+  <div id="loadingState" class="loading-state">
+    <div class="loading-spinner"></div>
+    <p class="loading-text">Pulling buoy data from NOAA NDBC...</p>
+  </div>
+
+  <div id="errorState" class="error-state" style="display:none;">
+    <p class="error-text">⚠ Could not reach NOAA data feed</p>
+    <p class="loading-text">Check your connection and refresh to try again.</p>
+  </div>
+
+  <div id="mainContent" style="display:none;">
+
+    <div class="metric-row">
+      <div class="metric-card">
+        <div class="metric-label">Mean wave height</div>
+        <div class="metric-value"><span id="mMeanH">—</span><span class="metric-unit">m</span></div>
+        <div class="metric-sub" id="mPeakH">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Mean wave period</div>
+        <div class="metric-value"><span id="mMeanT">—</span><span class="metric-unit">s</span></div>
+        <div class="metric-sub" id="mPeakT">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Mean power density</div>
+        <div class="metric-value"><span id="mMeanP">—</span><span class="metric-unit">kW/m</span></div>
+        <div class="metric-sub" id="mPeakP">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Days above 20 kW/m</div>
+        <div class="metric-value"><span id="mDaysAbove">—</span><span class="metric-unit">days</span></div>
+        <div class="metric-sub" id="mDaysPct">—</div>
+      </div>
+    </div>
+
+    <div class="chart-section">
+      <div class="chart-header">
+        <span class="chart-dot" style="background:#378ADD;"></span>
+        <span class="chart-label-text">Daily avg wave height (m)</span>
+        <span class="storm-badge" id="stormBadge" style="display:none;">storm event detected</span>
+      </div>
+      <div class="chart-box">
+        <div class="chart-wrap" style="height:150px;">
+          <canvas id="chartHeight" role="img" aria-label="Daily average wave height at Cape Flattery over the past 45 days.">Daily average wave height chart.</canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-section">
+      <div class="chart-header">
+        <span class="chart-dot" style="background:#7F77DD;"></span>
+        <span class="chart-label-text">Daily avg wave period (s)</span>
+      </div>
+      <div class="chart-box">
+        <div class="chart-wrap" style="height:130px;">
+          <canvas id="chartPeriod" role="img" aria-label="Daily average wave period at Cape Flattery over the past 45 days.">Daily average wave period chart.</canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-section">
+      <div class="chart-header">
+        <span class="chart-dot" style="background:#1D9E75;"></span>
+        <span class="chart-label-text">Daily avg wave power density (kW/m)</span>
+      </div>
+      <div class="chart-box">
+        <div class="chart-wrap" style="height:150px;">
+          <canvas id="chartPower" role="img" aria-label="Daily average wave power density at Cape Flattery over the past 45 days.">Daily average wave power density chart.</canvas>
+        </div>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="est-header">
+      <span class="est-title">GPU Compute Estimator</span>
+      <span class="geometry-pill">Ocean-3 geometry · 20m sphere · 80m neck · 4m neck dia.</span>
+    </div>
+
+    <div class="assumptions-row">
+      <div class="assumption-chip">
+        <div class="chip-label">Flow rate</div>
+        <div class="chip-val">2.06 m³/s</div>
+      </div>
+      <div class="assumption-chip">
+        <div class="chip-label">Eff. head</div>
+        <div class="chip-val">5.0 m</div>
+      </div>
+      <div class="assumption-chip">
+        <div class="chip-label">Turbine eff.</div>
+        <div class="chip-val">88%</div>
+      </div>
+      <div class="assumption-chip">
+        <div class="chip-label">Node output</div>
+        <div class="chip-val" id="nodeKwChip">~91 kW</div>
+      </div>
+    </div>
+
+    <div class="gpu-toggle">
+      <button class="gpu-btn active" id="btnH100" onclick="setGpu('h100')">NVIDIA H100</button>
+      <button class="gpu-btn" id="btnB200" onclick="setGpu('b200')">NVIDIA B200</button>
+    </div>
+
+    <div class="sliders-row">
+      <div class="slider-group">
+        <label>Number of nodes <span id="nodeVal">10</span></label>
+        <input type="range" min="1" max="200" value="10" step="1" id="nodeSlider">
+      </div>
+      <div class="slider-group">
+        <label>GPU utilization <span id="utilVal">70%</span></label>
+        <input type="range" min="10" max="100" value="70" step="1" id="utilSlider">
+      </div>
+    </div>
+
+    <div class="output-row">
+      <div class="output-stat">
+        <div class="output-val" id="outNodeKw">—</div>
+        <div class="output-lbl">kW per node<br>(physics est.)</div>
+      </div>
+      <div class="output-stat">
+        <div class="output-val" id="outFleetKw">—</div>
+        <div class="output-lbl">fleet kW<br>total</div>
+      </div>
+      <div class="output-stat">
+        <div class="output-val" id="outGpus">—</div>
+        <div class="output-lbl" id="gpuLabel">H100s<br>supported</div>
+      </div>
+      <div class="output-stat">
+        <div class="output-val" id="outBlades">—</div>
+        <div class="output-lbl">8-GPU server<br>blades</div>
+      </div>
+    </div>
+
+    <div class="physics-chain" id="physicsChain">—</div>
+
+    <div class="disclaimer">
+      <strong style="color:var(--text2);">Methodology</strong> · Wave power density: P = 0.5 × H² × T (kW/m), per standard linear wave theory / JONSWAP approximation. Node hydraulic output: Q = (π/4) × d_neck² × H_wave / T_period · P_node = ρgQh × η where ρ_seawater = 1,025 kg/m³, g = 9.81 m/s², effective head h = 5m (conservative pressurization estimate), turbine efficiency η = 88% (standard small hydro). GPU TDP: H100 SXM5 700W, B200 SXM 1,000W at full load · actual draw scaled by utilization. Node dimensions sourced from <a href="https://www.corememory.com/p/ocean-ai-data-center-panthalassa-garth" target="_blank">corememory.com</a> Panthalassa interview. Wave data: <a href="https://www.ndbc.noaa.gov/station_page.php?station=46087" target="_blank">NOAA NDBC Buoy 46087</a>. Available wave power ≠ captured node output — actual performance depends on Panthalassa's proprietary resonance tuning and capture geometry.
+    </div>
+
+    <div class="footer">
+      <span class="footer-text">Built with NOAA NDBC open data · Independent analysis</span>
+      <span class="footer-updated" id="footerUpdated">—</span>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const BUOY_URL = 'https://noaa-buoy-proxy.rdcullen629.workers.dev/';
+
+const gpuSpecs = {
+  h100: { name:'H100 SXM5', tdpW:700, label:'H100s<br>supported' },
+  b200: { name:'B200 SXM', tdpW:1000, label:'B200s<br>supported' }
+};
+let currentGpu = 'h100';
+let globalMeanH = 1.67, globalMeanT = 10.2, globalNodeKw = 91;
+
+async function loadBuoyData() {
+  try {
+    const res = await fetch(BUOY_URL);
+    if (!res.ok) throw new Error('fetch failed');
+    const text = await res.text();
+    return parseBuoyData(text);
+  } catch(e) {
+    console.error(e);
+    return null;
+  }
+}
+
+function parseBuoyData(text) {
+  const lines = text.trim().split('\n').filter(l => l.trim());
+  if (lines.length < 3) return null;
+
+  const headers = lines[0].replace(/^#/,'').trim().split(/\s+/);
+  const hiYY = headers.indexOf('YY'), hiMM = headers.indexOf('MM'),
+        hiDD = headers.indexOf('DD'), hiHH = headers.indexOf('hh'),
+        hiMin = headers.indexOf('mm'), hiWVHT = headers.indexOf('WVHT'),
+        hiDPD = headers.indexOf('DPD');
+
+  const rows = [];
+  for (let i = 2; i < lines.length; i++) {
+    const cols = lines[i].trim().split(/\s+/);
+    const yr = parseInt(cols[hiYY]), mo = parseInt(cols[hiMM]),
+          dd = parseInt(cols[hiDD]), hh = parseInt(cols[hiHH]),
+          mn = parseInt(cols[hiMin]);
+    const wvht = parseFloat(cols[hiWVHT]);
+    const dpd = parseFloat(cols[hiDPD]);
+    if (isNaN(yr)||isNaN(wvht)||wvht>=99||isNaN(dpd)||dpd>=99) continue;
+    const dt = new Date(yr, mo-1, dd, hh, mn);
+    rows.push({ dt, wvht, dpd, power: 0.5 * wvht * wvht * dpd });
+  }
+
+  rows.sort((a,b) => a.dt - b.dt);
+
+  const byDay = {};
+  for (const r of rows) {
+    const key = r.dt.toISOString().slice(0,10);
+    if (!byDay[key]) byDay[key] = { wvhts:[], dpds:[], powers:[] };
+    byDay[key].wvhts.push(r.wvht);
+    byDay[key].dpds.push(r.dpd);
+    byDay[key].powers.push(r.power);
+  }
+
+  const avg = arr => arr.reduce((a,b)=>a+b,0)/arr.length;
+
+  const days = Object.keys(byDay).sort().slice(-45);
+  const labels = days.map(d => {
+    const [,m,dd] = d.split('-');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return months[parseInt(m)-1]+' '+parseInt(dd);
+  });
+  const dailyH = days.map(d => parseFloat(avg(byDay[d].wvhts).toFixed(2)));
+  const dailyT = days.map(d => parseFloat(avg(byDay[d].dpds).toFixed(1)));
+  const dailyP = days.map(d => parseFloat(avg(byDay[d].powers).toFixed(1)));
+
+  return { labels, dailyH, dailyT, dailyP, days };
+}
+
+function computeStats(dailyH, dailyT, dailyP) {
+  const avg = arr => arr.reduce((a,b)=>a+b,0)/arr.length;
+  const meanH = parseFloat(avg(dailyH).toFixed(2));
+  const meanT = parseFloat(avg(dailyT).toFixed(1));
+  const meanP = parseFloat(avg(dailyP).toFixed(1));
+  const peakH = Math.max(...dailyH);
+  const peakT = Math.max(...dailyT);
+  const peakP = Math.max(...dailyP);
+  const daysAbove = dailyP.filter(p => p >= 20).length;
+  const pct = Math.round(daysAbove / dailyP.length * 100);
+
+  // Node output from mean wave conditions
+  const neckDia = 4, rho = 1025, g = 9.81, head = 5, eta = 0.88;
+  const neckArea = Math.PI / 4 * neckDia * neckDia;
+  const Q = neckArea * meanH / meanT;
+  const nodeKw = parseFloat((rho * g * Q * head * eta / 1000).toFixed(1));
+
+  return { meanH, meanT, meanP, peakH, peakT, peakP, daysAbove, pct, nodeKw };
+}
+
+const chartDefaults = {
+  borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, fill: true, tension: 0.3
+};
+
+const gridColor = 'rgba(255,255,255,0.05)';
+const textColor = 'rgba(255,255,255,0.3)';
+const meanLineColor = 'rgba(220,80,80,0.65)';
+
+function baseOpts() {
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1a2233', titleColor: '#e8edf5',
+        bodyColor: '#7a8a9e', borderColor: 'rgba(255,255,255,0.08)',
+        borderWidth: 1, padding: 10, cornerRadius: 6
+      }
+    },
+    scales: {
+      x: { grid:{color:gridColor}, ticks:{color:textColor,font:{family:'Space Mono',size:10},maxTicksLimit:8,maxRotation:0} },
+      y: { grid:{color:gridColor}, ticks:{color:textColor,font:{family:'Space Mono',size:10}} }
+    }
+  };
+}
+
+function meanPlugin(val, color) {
+  return {
+    id: 'ml',
+    afterDraw(chart) {
+      const {ctx, scales:{x,y}} = chart;
+      const yp = y.getPixelForValue(val);
+      ctx.save();
+      ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.setLineDash([5,4]);
+      ctx.beginPath(); ctx.moveTo(x.left, yp); ctx.lineTo(x.right, yp); ctx.stroke();
+      ctx.font = '9px Space Mono'; ctx.fillStyle = color;
+      ctx.fillText('mean ' + val, x.right - 72, yp - 4);
+      ctx.restore();
+    }
+  };
+}
+
+function buildCharts(labels, dailyH, dailyT, dailyP, stats) {
+  new Chart(document.getElementById('chartHeight'), {
+    type: 'line',
+    data: { labels, datasets: [{ ...chartDefaults, data: dailyH, borderColor: '#378ADD', backgroundColor: 'rgba(55,138,221,0.08)' }] },
+    options: baseOpts(),
+    plugins: [meanPlugin(stats.meanH, meanLineColor)]
+  });
+
+  new Chart(document.getElementById('chartPeriod'), {
+    type: 'line',
+    data: { labels, datasets: [{ ...chartDefaults, data: dailyT, borderColor: '#7F77DD', backgroundColor: 'rgba(127,119,221,0.08)' }] },
+    options: baseOpts(),
+    plugins: [meanPlugin(stats.meanT, meanLineColor)]
+  });
+
+  new Chart(document.getElementById('chartPower'), {
+    type: 'line',
+    data: { labels, datasets: [{ ...chartDefaults, data: dailyP, borderColor: '#1D9E75', backgroundColor: 'rgba(29,158,117,0.08)' }] },
+    options: baseOpts(),
+    plugins: [meanPlugin(stats.meanP, meanLineColor)]
+  });
+}
+
+function updateMetrics(stats, labels, dailyH, dailyP) {
+  document.getElementById('mMeanH').textContent = stats.meanH;
+  document.getElementById('mMeanT').textContent = stats.meanT;
+  document.getElementById('mMeanP').textContent = stats.meanP;
+  document.getElementById('mDaysAbove').textContent = stats.daysAbove;
+
+  const peakHDay = labels[dailyH.indexOf(stats.peakH)];
+  const peakPDay = labels[dailyP.indexOf(stats.peakP)];
+  document.getElementById('mPeakH').textContent = '↑ ' + stats.peakH + 'm peak ' + peakHDay;
+  document.getElementById('mPeakT').textContent = '↑ ' + stats.peakT + 's peak';
+  document.getElementById('mPeakP').textContent = '↑ ' + stats.peakP + ' kW/m peak ' + peakPDay;
+  document.getElementById('mDaysPct').textContent = stats.pct + '% of period';
+
+  document.getElementById('nodeKwChip').textContent = '~' + stats.nodeKw + ' kW';
+
+  if (stats.peakH > stats.meanH * 1.6) {
+    const badge = document.getElementById('stormBadge');
+    badge.textContent = 'storm event: ' + stats.peakH + 'm · ' + peakHDay;
+    badge.style.display = 'inline-block';
+  }
+}
+
+function setGpu(type) {
+  currentGpu = type;
+  document.getElementById('btnH100').classList.toggle('active', type === 'h100');
+  document.getElementById('btnB200').classList.toggle('active', type === 'b200');
+  updateEstimator();
+}
+
+function updateEstimator() {
+  const nodes = parseInt(document.getElementById('nodeSlider').value);
+  const util = parseInt(document.getElementById('utilSlider').value) / 100;
+  document.getElementById('nodeVal').textContent = nodes;
+  document.getElementById('utilVal').textContent = Math.round(util * 100) + '%';
+
+  const spec = gpuSpecs[currentGpu];
+  const nodeKw = globalNodeKw;
+  const fleetKw = Math.round(nodeKw * nodes);
+  const gpuDrawW = spec.tdpW * util;
+  const gpusSupported = Math.floor((fleetKw * 1000) / gpuDrawW);
+  const blades = Math.floor(gpusSupported / 8);
+
+  document.getElementById('outNodeKw').textContent = nodeKw;
+  document.getElementById('outFleetKw').textContent = fleetKw.toLocaleString();
+  document.getElementById('outGpus').textContent = gpusSupported.toLocaleString();
+  document.getElementById('gpuLabel').innerHTML = spec.label;
+  document.getElementById('outBlades').textContent = blades.toLocaleString();
+
+  document.getElementById('physicsChain').innerHTML =
+    'Wave data (buoy 46087) → ' +
+    '<span class="hl">H=' + globalMeanH + 'm, T=' + globalMeanT + 's</span>' +
+    ' → Q=2.06 m³/s through 4m neck' +
+    ' → P = ρgQh × 0.88 = <span class="hl">~' + nodeKw + ' kW/node</span>' +
+    ' → ' + nodes + ' node' + (nodes > 1 ? 's' : '') + ' × ' + nodeKw + ' kW = <span class="hl">' + fleetKw.toLocaleString() + ' kW fleet</span>' +
+    ' → ' + fleetKw.toLocaleString() + ',000W ÷ ' + Math.round(gpuDrawW) + 'W (' + spec.name + ' @ ' + Math.round(util * 100) + '% util)' +
+    ' = <span class="hl">' + gpusSupported.toLocaleString() + ' GPUs · ' + blades.toLocaleString() + ' blades</span>';
+}
+
+document.getElementById('nodeSlider').addEventListener('input', updateEstimator);
+document.getElementById('utilSlider').addEventListener('input', updateEstimator);
+
+(async function init() {
+  const data = await loadBuoyData();
+
+  document.getElementById('loadingState').style.display = 'none';
+
+  if (!data) {
+    document.getElementById('errorState').style.display = 'block';
+    return;
+  }
+
+  const { labels, dailyH, dailyT, dailyP } = data;
+  const stats = computeStats(dailyH, dailyT, dailyP);
+
+  globalMeanH = stats.meanH;
+  globalMeanT = stats.meanT;
+  globalNodeKw = stats.nodeKw;
+
+  document.getElementById('statusText').textContent = '45-day live feed · NOAA NDBC';
+  document.getElementById('headerMeta').textContent =
+    'Station 46087 · 48.49°N 124.74°W · ' + labels[0] + ' – ' + labels[labels.length - 1];
+  document.getElementById('footerUpdated').textContent =
+    'Updated ' + new Date().toLocaleDateString('en-US', {month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+
+  updateMetrics(stats, labels, dailyH, dailyP);
+  buildCharts(labels, dailyH, dailyT, dailyP, stats);
+  updateEstimator();
+
+  document.getElementById('mainContent').style.display = 'block';
+})();
+</script>
+</body>
+</html>
